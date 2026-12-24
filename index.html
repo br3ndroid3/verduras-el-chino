@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Caja Verduras El Chino</title>
+<meta name="claude:search" content="Punto de venta sencillo para hacer tickets de una verdulería: se agregan productos con unidad (kilo, bulto, caja, manojo o pieza), cantidad y precio editable, y se calcula el total y el cambio. Muestra fecha y hora, guarda clientes frecuentes con su WhatsApp, convierte el ticket en imagen para compartir, permite copiarlo o imprimirlo y cambiar la temática visual, como navideña o de mercado. Parece un ticket de caja registradora en papel.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=Mountains+of+Christmas:wght@700&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:#a3141f;--bg2:#7d0d16;--ac:#f2c14e;--sup:#0f5c3a;--ink:#fff;--card:light-dark(#fff,#1d1d1f);--cink:light-dark(#222,#f2f2f2);--line:light-dark(#ddd,#3a3a3c);--tf:'Mountains of Christmas',cursive}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+body[data-tema=mercado]{--bg:#1f7a3a;--bg2:#145a29;--ac:#ffcf3a;--sup:#e8541e;--tf:'Nunito',sans-serif}
+body[data-tema=clasico]{--bg:light-dark(#f1f1ef,#151517);--bg2:light-dark(#e4e4e0,#0c0c0d);--ac:#111;--sup:#555;--ink:light-dark(#111,#f2f2f2);--tf:'Nunito',sans-serif}
+body[data-tema=muertos]{--bg:#4a1a6b;--bg2:#2e0f45;--ac:#ff8c1a;--sup:#e83e8c;--tf:'Nunito',sans-serif}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip;min-height:100vh;transition:background .3s}
+input,select,button{font:inherit;font-size:16px}
+button{cursor:pointer;min-height:44px;border-radius:12px;border:0;font-weight:800;padding:0 16px}
+:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body data-tema="navidad">
+
+<style>
+#nieve{position:fixed;inset:0;pointer-events:none;z-index:0;display:none;background-image:radial-gradient(2px 2px at 20px 30px,#fff8,transparent),radial-gradient(3px 3px at 120px 80px,#fff9,transparent),radial-gradient(2px 2px at 200px 160px,#fff7,transparent),radial-gradient(3px 3px at 60px 200px,#fff8,transparent);background-size:240px 240px;animation:cae 14s linear infinite}
+body[data-tema=navidad] #nieve{display:block}
+@keyframes cae{to{background-position:0 240px}}
+header{position:relative;z-index:1;text-align:center;padding:14px 16px 4px}
+header h1{font-family:var(--tf);font-size:clamp(28px,8vw,44px);line-height:1.05;margin:0;color:var(--ink)}
+header h1 span{color:var(--ac)}
+.deco{font-size:14px;opacity:.85;margin:4px 0 0}
+#reloj{display:inline-block;margin-top:6px;background:var(--bg2);border-radius:999px;padding:6px 16px;font-weight:700;font-size:15px}
+</style>
+<div id="nieve"></div>
+<header>
+  <h1>Verduras <span>"El Chino"</span></h1>
+  <p class="deco" id="lema">Feliz Navidad y próspero Año Nuevo</p>
+  <div id="reloj">—</div>
+</header>
+
+<style>
+main{position:relative;z-index:1;max-width:560px;margin:0 auto;padding:10px 16px 170px}
+.pg{display:none}.pg.on{display:block;animation:ent .25s ease}
+@keyframes ent{from{opacity:0;transform:translateY(8px)}}
+.paso{display:flex;align-items:center;gap:10px;margin:4px 0 12px;font-weight:800;font-size:17px;color:var(--ink)}
+.paso i{font-style:normal;background:var(--ac);color:#111;border-radius:999px;min-width:30px;height:30px;display:grid;place-items:center;font-size:15px}
+.paso button{margin-left:auto;min-height:40px;font-size:14px;background:var(--bg2);color:var(--ink)}
+.panel{background:var(--card);color:var(--cink);border-radius:18px;padding:18px;box-shadow:0 8px 24px #0003}
+.panel h2{margin:0 0 12px;font-size:20px}
+label{display:block;font-size:14px;font-weight:700;margin-bottom:4px}
+.campo input,.campo select{width:100%;min-height:46px;border:2px solid var(--line);border-radius:12px;padding:0 12px;background:var(--card);color:var(--cink)}
+.fila{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:12px}
+.unid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+.unid button{background:light-dark(#f3f3f3,#2c2c2e);color:var(--cink);font-size:13px;padding:0 2px;border:2px solid transparent}
+.unid button[aria-pressed=true]{border-color:var(--sup);background:var(--sup);color:#fff}
+.prev{margin-top:12px;font-size:15px;opacity:.8}
+.btn-p{background:var(--sup);color:#fff;width:100%;margin-top:14px;min-height:52px;font-size:17px}
+.btn-p:active{transform:scale(.98)}
+.cat{margin-bottom:14px;border-bottom:1px dashed var(--line);padding-bottom:14px}
+.o{margin:0 0 8px;font-size:15px}
+.cat h3{margin:0 0 8px;font-size:15px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;max-height:200px;overflow-y:auto}
+.chips button{min-height:44px;font-size:14px;font-weight:700;background:light-dark(#f6f0e2,#2c2c2e);color:var(--cink);border-radius:999px;padding:0 12px}
+.nota{font-size:13px;opacity:.65;margin:8px 0 0}
+</style>
+<main>
+<section class="pg on" data-pg="vender"><div class="paso"><i>1</i>Agrega los productos</div><div class="panel" aria-labelledby="h-agr">
+  <div class="cat">
+    <h3 id="h-agr">Toca un producto guardado…</h3>
+    <div class="chips" id="chips"></div>
+  </div>
+  <h3 class="o">…o escribe uno nuevo</h3>
+  <form id="form" autocomplete="off">
+    <div class="campo"><label for="prod">Producto</label><input id="prod" list="lista" placeholder="Ej. Jitomate" required><datalist id="lista"></datalist></div>
+    <div style="margin-top:12px"><label>Se vende por</label><div class="unid" id="unid"></div></div>
+    <div class="fila">
+      <div class="campo"><label for="cant">Cantidad</label><input id="cant" type="number" inputmode="decimal" step="any" min="0" value="1"></div>
+      <div class="campo"><label for="precio">Precio por <span id="uLbl">kilo</span></label><input id="precio" type="number" inputmode="decimal" step="any" min="0" placeholder="$0.00"></div>
+    </div>
+    <div class="prev" id="prev">Subtotal: $0.00</div>
+    <button class="btn-p" type="submit">+ Agregar al ticket</button>
+  </form>
+</div></section>
+
+<style>
+.tk-wrap.on{display:grid;gap:12px}
+.ticket{background:#fffdf7;color:#1a1a1a;font-family:'Courier Prime',monospace;padding:22px 16px 26px;position:relative;box-shadow:0 8px 24px #0004;--z:radial-gradient(circle at 8px 0,transparent 7px,#fffdf7 7.5px)}
+.ticket::after{content:"";position:absolute;left:0;right:0;bottom:-8px;height:8px;background:var(--z);background-size:16px 8px}
+.tk-h{text-align:center;border-bottom:1px dashed #999;padding-bottom:10px}
+.tk-h b{font-size:20px;display:block}
+.tk-h small{display:block;font-size:13px}
+.tk-nav{font-size:22px;letter-spacing:4px}
+.it{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:4px 8px;align-items:center;padding:8px 0;border-bottom:1px dotted #bbb;font-size:15px}
+.it .n{font-weight:700;overflow-wrap:anywhere}
+.it .d{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:14px}
+.it input{width:78px;min-height:36px;border:1px solid #bbb;border-radius:8px;padding:0 6px;font:inherit;font-size:16px;background:#fff;color:#111}
+.it .t{font-weight:700;text-align:right}
+.it .x{min-height:36px;width:36px;padding:0;background:#f3d6d6;color:#a3141f;border-radius:8px}
+.vacio{text-align:center;padding:24px 0;opacity:.6}
+.tot{display:flex;justify-content:space-between;font-size:22px;font-weight:700;padding-top:10px;border-top:2px solid #222;margin-top:8px}
+.pago{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:center;margin-top:8px;font-size:15px}
+.pago input{width:110px;min-height:38px;border:1px solid #bbb;border-radius:8px;padding:0 8px;font:inherit;font-size:16px;text-align:right;background:#fff;color:#111}
+.cli input{width:100%;min-height:38px;border:1px solid #bbb;border-radius:8px;padding:0 8px;font:inherit;font-size:16px;margin-top:8px;background:#fff;color:#111}
+.tk-f{text-align:center;font-size:13px;margin-top:14px;border-top:1px dashed #999;padding-top:10px}
+.acc{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.acc button,.acc a{background:var(--card);color:var(--cink);font-size:14px;min-height:44px;border-radius:12px;font-weight:800;display:flex;align-items:center;justify-content:center;text-decoration:none;text-align:center;padding:0 8px}
+.acc .pr{background:var(--ac);color:#111}
+.acc .wa{background:#25d366;color:#08331a}
+#tkTel{display:block;font-size:13px;margin-top:2px}
+.estado{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:8px}
+.estado button{min-height:52px;background:var(--card);color:var(--cink);border:3px solid transparent;font-size:15px}
+.estado button[aria-pressed=true][data-est=pagado]{border-color:#1f8a4c;background:#1f8a4c;color:#fff}
+.estado button[aria-pressed=true][data-est=pendiente]{border-color:#e07b00;background:#e07b00;color:#fff}
+.borrar{background:transparent;color:var(--ink);text-decoration:underline;font-weight:700;font-size:14px;opacity:.85}
+#bGuardar:disabled{opacity:.6}
+#tkFiado{display:none;text-align:center;font-weight:700;border:2px solid #e07b00;color:#e07b00;border-radius:8px;padding:4px;margin-top:8px;transform:rotate(-2deg)}
+#modal{position:fixed;inset:0;z-index:9;background:#000b;display:none;align-items:center;justify-content:center;padding:16px}
+#modal.on{display:flex}
+.mbox{background:var(--card);color:var(--cink);border-radius:18px;padding:14px;max-width:420px;width:100%;max-height:92vh;display:grid;gap:10px;grid-template-rows:auto minmax(0,1fr) auto auto}
+.mbox h3{margin:0;font-size:18px}
+.mimg{overflow:auto;border-radius:10px;background:#eee}
+.mimg img{width:100%;display:block}
+.mbox p{margin:0;font-size:14px;opacity:.8}
+.mbtn{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px}
+.mbtn a,.mbtn button{min-height:44px;border-radius:12px;font-weight:800;display:flex;align-items:center;justify-content:center;text-decoration:none;background:light-dark(#eee,#2c2c2e);color:var(--cink);font-size:15px}
+.mbtn .s{background:#25d366;color:#08331a}
+#msg{min-height:22px;text-align:center;font-weight:700;font-size:14px}
+@media print{body{background:#fff}header,.panel,.acc,#msg,#nieve,.x,nav,#resumen,.paso,.estado,#bGuardar,.borrar{display:none!important}main{display:block;padding:0}.ticket{box-shadow:none;width:72mm;margin:0}.it input,.pago input,.cli input{border:0;width:auto}}
+</style>
+<section class="tk-wrap pg" data-pg="ticket" aria-label="Ticket"><div class="paso"><i>2</i>Revisa y cobra<button type="button" data-ir="vender">← Agregar más</button></div>
+  <div class="ticket" id="ticket">
+    <div class="tk-h">
+      <div class="tk-nav" id="tkDeco">✦ ✦ ✦</div>
+      <b>VERDURAS "EL CHINO"</b>
+      <small>Frutas y verduras frescas</small>
+      <small id="tkFecha">—</small>
+      <small>Ticket No. <span id="tkNum">1</span></small>
+    </div>
+    <div class="cli"><input id="cliente" list="listaCli" placeholder="Cliente (opcional)" aria-label="Cliente"><datalist id="listaCli"></datalist><span id="tkTel"></span></div>
+    <div id="items"></div>
+    <div class="tot"><span>TOTAL</span><span id="total">$0.00</span></div>
+    <div class="pago"><label for="pagoCon" style="margin:0;font-weight:400">Pagó con</label><input id="pagoCon" type="number" inputmode="decimal" step="any" min="0" placeholder="$0.00"></div>
+    <div class="pago"><span>Cambio</span><b id="cambio">$0.00</b></div>
+    <div id="tkFiado">FIADO · PENDIENTE DE PAGO</div>
+    <div class="tk-f" id="tkPie">¡Gracias por su compra!<br>Feliz Navidad</div>
+  </div>
+  <div class="estado" id="estado" role="group" aria-label="Forma de pago">
+    <button type="button" data-est="pagado" aria-pressed="true">✓ Pagado</button>
+    <button type="button" data-est="pendiente" aria-pressed="false">Fiado (queda a deber)</button>
+  </div>
+  <div class="acc">
+    <button type="button" class="pr" id="bImg">Ticket como imagen</button>
+    <a class="wa" id="bWa" href="https://wa.me/" target="_blank" rel="noopener">Texto por WhatsApp</a>
+    <button type="button" id="bCopiar">Copiar texto</button>
+    <button type="button" id="bImp">Imprimir</button>
+  </div>
+  <button type="button" class="btn-p" id="bGuardar" style="margin-top:0">✓ Guardar ticket</button>
+  <button type="button" id="bNuevo" class="borrar">Borrar este ticket</button>
+</section>
+
+<style>
+.cl-list{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
+.cl-list li{border:2px solid var(--line);border-radius:14px;padding:10px 12px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;align-items:center}
+.cl-list b{overflow-wrap:anywhere}
+.cl-list small{grid-column:1;opacity:.75;font-size:13px;overflow-wrap:anywhere}
+.cl-list .bs{grid-column:2;grid-row:1/span 3;display:flex;flex-direction:column;gap:6px}
+.cl-list button{min-height:38px;font-size:13px;padding:0 10px;border-radius:10px;background:light-dark(#f3f3f3,#2c2c2e);color:var(--cink)}
+.cl-list .u{background:var(--sup);color:#fff}
+#cBus{margin-top:14px}
+</style>
+<style>
+.vnav{display:grid;grid-template-columns:52px minmax(0,1fr) 52px;gap:8px;align-items:center}
+.vnav button{min-height:52px;background:var(--card);color:var(--cink);font-size:20px;padding:0}
+.vnav input{width:100%;min-height:52px;border:0;border-radius:12px;padding:0 10px;background:var(--card);color:var(--cink);font-weight:800;text-align:center}
+.kpi{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+.kpi div{background:var(--card);color:var(--cink);border-radius:14px;padding:10px 8px;text-align:center}
+.kpi b{display:block;font-size:clamp(17px,5vw,24px);line-height:1.2}
+.kpi small{font-size:13px;opacity:.75}
+.kpi .f b{color:#e07b00}
+.vh{display:flex;justify-content:space-between;align-items:baseline;margin:18px 0 8px;color:var(--ink)}
+.vh h3{margin:0;font-size:17px}
+.tl{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.tl li{background:var(--card);color:var(--cink);border-radius:14px;overflow:hidden;border-left:6px solid #1f8a4c}
+.tl li.pendiente{border-left-color:#e07b00}
+.tl .sm{width:100%;background:none;color:inherit;border-radius:0;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 10px;align-items:center;text-align:left;padding:10px 12px;min-height:60px}
+.tl .no{font-size:15px;opacity:.7}
+.tl .cl{font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tl .tt{font-size:18px}
+.tl .hr{grid-column:2;font-size:13px;opacity:.7;font-weight:400}
+.det{padding:0 12px 12px;font-size:14px}
+.det table{width:100%;border-collapse:collapse;margin-bottom:8px}
+.det td{padding:4px 0;border-bottom:1px dotted var(--line)}
+.det td:last-child{text-align:right;font-weight:700}
+.det .bs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.det .bs button{min-height:44px;font-size:13px;background:light-dark(#f3f3f3,#2c2c2e);color:var(--cink);padding:0 4px}
+.det .bs .ok{background:#1f8a4c;color:#fff}
+.det .bs .del{color:#c0392b}
+.vacio2{background:var(--card);color:var(--cink);border-radius:14px;padding:18px;text-align:center;opacity:.8}
+#dbEstado{font-size:13px;color:var(--ink);opacity:.85;margin:10px 0 0;text-align:center}
+</style>
+<section class="pg" data-pg="ventas"><div class="paso">Control de ventas</div>
+  <div class="vnav"><button type="button" id="vAnt" aria-label="Día anterior">◀</button><input type="date" id="vDia" aria-label="Día"><button type="button" id="vSig" aria-label="Día siguiente">▶</button></div>
+  <div class="kpi"><div><b id="vTot">$0.00</b><small>Cobrado</small></div><div><b id="vN">0</b><small>Tickets</small></div><div class="f"><b id="vFia">$0.00</b><small>Fiado del día</small></div></div>
+  <div class="vh"><h3 id="vTit">Tickets de hoy</h3></div>
+  <ul class="tl" id="vLista"></ul>
+  <div class="vh"><h3>Por cobrar (fiados)</h3><b id="pTot">$0.00</b></div>
+  <ul class="tl" id="pLista"></ul>
+  <button type="button" class="btn-p" id="bExp" style="margin-top:18px">⬇ Exportar ventas del mes (Excel)</button>
+  <p id="dbEstado">Conectando…</p>
+</section>
+
+<section class="pg" data-pg="clientes"><div class="paso">Clientes frecuentes</div><div class="panel" aria-labelledby="h-cli">
+  <h2 id="h-cli">Clientes frecuentes</h2>
+  <form id="fCli" autocomplete="off">
+    <div class="fila" style="margin-top:0">
+      <div class="campo"><label for="cNom">Nombre</label><input id="cNom" placeholder="Ej. Doña Lupe" required></div>
+      <div class="campo"><label for="cTel">WhatsApp</label><input id="cTel" type="tel" inputmode="tel" placeholder="10 dígitos"></div>
+    </div>
+    <div class="campo" style="margin-top:12px"><label for="cNota">Nota (opcional)</label><input id="cNota" placeholder="Ej. Fonda del mercado, paga los viernes"></div>
+    <button class="btn-p" type="submit" id="cBtn">Guardar cliente</button>
+  </form>
+  <div class="campo"><input id="cBus" type="search" placeholder="Buscar cliente…" aria-label="Buscar cliente"></div>
+  <ul class="cl-list" id="cLista"></ul>
+</div></section>
+
+<section class="pg" data-pg="tema"><div class="paso">Temática del ticket</div>
+  <div class="panel"><div class="tema" id="temas" role="group" aria-label="Temática"></div>
+  <p class="nota">Cambia los colores de la app, del ticket y de la imagen.</p></div>
+  <div class="paso" style="margin-top:22px">Cuenta</div>
+  <div class="panel"><p style="margin:0 0 10px">Sesión iniciada como:<br><b id="cuenta">—</b></p>
+  <button type="button" class="btn-p" id="bSalir" style="background:#c0392b;margin-top:0">Cerrar sesión</button></div>
+</section>
+</main>
+
+<style>
+.tema{display:grid;gap:10px}
+.tema button{min-height:56px;font-size:17px;background:light-dark(#f3f3f3,#2c2c2e);color:var(--cink);border:3px solid transparent;text-align:left;padding:0 16px}
+.tema button[aria-pressed=true]{border-color:var(--sup);background:var(--sup);color:#fff}
+#msg{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(150px + env(safe-area-inset-bottom));z-index:6;background:#111d;color:#fff;border-radius:999px;padding:10px 18px;font-weight:700;font-size:15px;max-width:90vw;text-align:center;pointer-events:none;opacity:0;transition:opacity .2s}
+#msg.on{opacity:1}
+#resumen{position:fixed;left:0;right:0;bottom:calc(68px + env(safe-area-inset-bottom));z-index:5;padding:8px 12px;display:none}
+#resumen.on{display:block}
+#resumen button{width:100%;max-width:536px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:58px;background:var(--ac);color:#111;font-size:17px;border-radius:16px;box-shadow:0 6px 18px #0005;padding:0 18px}
+#resumen b{font-size:18px}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--card);box-shadow:0 -4px 16px #0003;padding-bottom:env(safe-area-inset-bottom)}
+nav div{max-width:560px;margin:0 auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+nav button{background:none;color:var(--cink);border-radius:0;min-height:68px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;opacity:.6;position:relative;padding:0}
+nav button span{font-size:24px;line-height:1}
+nav button[aria-current=page]{opacity:1;color:var(--sup)}
+nav button[aria-current=page]::before{content:"";position:absolute;top:0;left:25%;right:25%;height:4px;border-radius:0 0 4px 4px;background:var(--sup)}
+#badge{position:absolute;top:8px;left:calc(50% + 6px);background:#d62828;color:#fff;border-radius:999px;font-size:12px;min-width:20px;height:20px;line-height:20px;padding:0 5px;display:none}
+#badge.on{display:block}
+</style>
+<div id="msg" role="status"></div>
+<div id="resumen"><button type="button" data-ir="ticket"><span id="resTxt">0 productos</span><b>Ver ticket →</b></button></div>
+<nav aria-label="Secciones"><div>
+  <button type="button" data-ir="vender" aria-current="page"><span>🛒</span>Vender</button>
+  <button type="button" data-ir="ticket"><span>🧾</span>Ticket<em id="badge"></em></button>
+  <button type="button" data-ir="ventas"><span>📒</span>Ventas</button>
+  <button type="button" data-ir="clientes"><span>👥</span>Clientes</button>
+  <button type="button" data-ir="tema"><span>🎨</span>Tema</button>
+</div></nav>
+
+<div id="modal" role="dialog" aria-modal="true" aria-labelledby="mTit">
+  <div class="mbox">
+    <h3 id="mTit">Ticket listo</h3>
+    <div class="mimg"><img id="mImg" alt="Ticket en imagen"></div>
+    <p>Si el botón de compartir no aparece, mantén presionada la imagen y elige <b>Compartir</b> o <b>Descargar imagen</b>.</p>
+    <div class="mbtn">
+      <button type="button" class="s" id="mShare">Compartir</button>
+      <a id="mDesc" download="ticket.png">Descargar</a>
+      <button type="button" id="mCerrar">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const UN=[['kg','Kilo','kilo'],['bulto','Bulto','bulto'],['caja','Caja','caja'],['manojo','Manojo','manojo'],['pza','Pieza','pieza']];
+const TEMAS={navidad:['Navideña','Feliz Navidad y próspero Año Nuevo','❄ ★ ❄ ★ ❄','¡Gracias por su compra!<br>Feliz Navidad'],mercado:['Mercado','Frutas y verduras frescas todos los días','• • • • •','¡Gracias por su compra!<br>Vuelva pronto'],clasico:['Clásico','Frutas y verduras','— — —','¡Gracias por su compra!'],muertos:['Día de Muertos','Frescura que da vida','✿ ✿ ✿ ✿ ✿','¡Gracias por su compra!<br>Vuelva pronto']};
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const BASE={'Jitomate':['kg',28],'Tomate verde':['kg',22],'Cebolla':['kg',25],'Papa blanca':['kg',30],'Chile poblano':['kg',40],'Aguacate':['kg',70],'Limón':['kg',35],'Cilantro':['manojo',8],'Nopal':['pza',3],'Hierbas de olor':['manojo',10]};
+let cat=store.get('chino_cat',BASE);
+let items=store.get('chino_items',[]);
+let num=store.get('chino_num',1);
+let tema=store.get('chino_tema','navidad');
+let unidad='kg';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const m=n=>'$'+(Number(n)||0).toLocaleString('es-MX',{minimumFractionDigits:2,maximumFractionDigits:2});
+const uN=(u,q)=>{const x=UN.find(a=>a[0]===u);if(u==='kg')return 'kg';return x[2]+(q==1?'':'s')};
+const fechaDe=d=>{d=new Date(d);return d.toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+' · '+d.toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit',second:'2-digit'})};
+const fecha=()=>fechaDe(new Date());
+const tick=()=>{const f=fecha(),d=new Date();$('#reloj').textContent=d.toLocaleDateString('es-MX',{day:'numeric',month:'short'})+' · '+d.toLocaleTimeString('es-MX',{hour:'numeric',minute:'2-digit'});$('#tkFecha').textContent=f};
+setInterval(tick,1000);tick();
+
+const ponTema=t=>{tema=t;document.body.dataset.tema=t;const x=TEMAS[t];$('#lema').textContent=x[1];$('#tkDeco').textContent=x[2];$('#tkPie').innerHTML=x[3];$('#temas').innerHTML=Object.entries(TEMAS).map(([k,v])=>`<button type="button" data-t="${k}" aria-pressed="${k===t}">${v[0]}</button>`).join('');store.set('chino_tema',t)};
+$('#temas').addEventListener('click',e=>{const b=e.target.closest('button');if(b)ponTema(b.dataset.t)});
+
+const ponUnidad=u=>{unidad=u;$('#unid').innerHTML=UN.map(a=>`<button type="button" data-u="${a[0]}" aria-pressed="${a[0]===u}">${a[1]}</button>`).join('');$('#uLbl').textContent=UN.find(a=>a[0]===u)[2];prev()};
+$('#unid').addEventListener('click',e=>{const b=e.target.closest('button');if(b)ponUnidad(b.dataset.u)});
+
+const prev=()=>{$('#prev').textContent='Subtotal: '+m(($('#cant').value||0)*($('#precio').value||0))};
+$('#cant').addEventListener('input',prev);$('#precio').addEventListener('input',prev);
+
+const pintaCat=()=>{const ks=Object.keys(cat).sort((a,b)=>a.localeCompare(b,'es'));$('#lista').innerHTML=ks.map(k=>`<option value="${esc(k)}">`).join('');$('#chips').innerHTML=ks.map(k=>`<button type="button" data-p="${esc(k)}">${esc(k)} · ${m(cat[k][1])}/${uN(cat[k][0],1)}</button>`).join('')};
+const llena=p=>{const c=cat[p];if(!c)return;$('#prod').value=p;ponUnidad(c[0]);$('#precio').value=c[1];prev();$('#cant').focus();$('#cant').select()};
+$('#chips').addEventListener('click',e=>{const b=e.target.closest('button');if(b)llena(b.dataset.p)});
+$('#prod').addEventListener('change',()=>{const v=$('#prod').value.trim();const k=Object.keys(cat).find(x=>x.toLowerCase()===v.toLowerCase());if(k)llena(k)});
+
+const guarda=()=>{store.set('chino_items',items);store.set('chino_num',num)};
+const pinta=()=>{
+  $('#tkNum').textContent=num;
+  $('#items').innerHTML=items.length?items.map((it,i)=>`<div class="it"><span class="n">${esc(it.p)}</span><span class="t">${m(it.q*it.pr)}</span><button type="button" class="x" data-del="${i}" aria-label="Quitar ${esc(it.p)}">✕</button><div class="d"><input type="number" inputmode="decimal" step="any" min="0" value="${it.q}" data-i="${i}" data-f="q" aria-label="Cantidad"> ${uN(it.u,it.q)} × <input type="number" inputmode="decimal" step="any" min="0" value="${it.pr}" data-i="${i}" data-f="pr" aria-label="Precio"> c/u</div></div>`).join(''):'<div class="vacio">Aún no hay productos</div>';
+  totales()};
+const totales=()=>{const t=items.reduce((s,it)=>s+it.q*it.pr,0);$('#total').textContent=m(t);const pc=Number($('#pagoCon').value)||0;$('#cambio').textContent=pc?m(pc-t):'$0.00';$('#cambio').style.color=pc&&pc<t?'#a3141f':'';
+  document.querySelectorAll('.it').forEach((el,i)=>{if(items[i])el.querySelector('.t').textContent=m(items[i].q*items[i].pr)})};
+$('#items').addEventListener('input',e=>{const t=e.target;if(t.dataset.i==null)return;const it=items[t.dataset.i];it[t.dataset.f]=Number(t.value)||0;if(t.dataset.f==='pr'){cat[it.p]=[it.u,it.pr];guardaCat();pintaCat()}guarda();totales()});
+$('#items').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(b){items.splice(b.dataset.del,1);guarda();pinta()}});
+$('#pagoCon').addEventListener('input',totales);
+
+$('#form').addEventListener('submit',e=>{e.preventDefault();
+  const p=$('#prod').value.trim();const q=Number($('#cant').value);const pr=Number($('#precio').value);
+  if(!p){aviso('Escribe el nombre del producto');return}
+  if(!(q>0)){aviso('Pon una cantidad mayor a 0');return}
+  if(!(pr>=0)||$('#precio').value===''){aviso('Pon el precio');return}
+  const nombre=p.charAt(0).toUpperCase()+p.slice(1);
+  items.push({p:nombre,u:unidad,q,pr});cat[nombre]=[unidad,pr];guardaCat();
+  guarda();pinta();pintaCat();
+  $('#prod').value='';$('#cant').value=1;$('#precio').value='';prev();aviso('✓ Agregado: '+nombre);document.activeElement.blur();window.scrollTo({top:0,behavior:'smooth'})});
+
+let tAv;const aviso=t=>{$('#msg').textContent=t;$('#msg').classList.add('on');clearTimeout(tAv);tAv=setTimeout(()=>$('#msg').classList.remove('on'),2500)};
+
+const texto=(tk=tkObj())=>{const t=tk.total,pc=tk.pagoCon,cl=tk.cliente;
+  let s=`*VERDURAS "EL CHINO"*\nFrutas y verduras frescas\n${fechaDe(tk.fecha)}\nTicket No. ${tk.num}\n`+(cl?`Cliente: ${cl}\n`:'')+'------------------------------\n';
+  s+=tk.items.map(it=>`${it.p}\n  ${it.q} ${uN(it.u,it.q)} x ${m(it.pr)} = ${m(it.q*it.pr)}`).join('\n');
+  s+=`\n------------------------------\nTOTAL: ${m(t)}\n`+(pc?`Pagó con: ${m(pc)}\nCambio: ${m(pc-t)}\n`:'')+(tk.estado==='pendiente'?'*FIADO - PENDIENTE DE PAGO*\n':'')+'\n'+TEMAS[tema][3].replace('<br>','\n');return s};
+$('#bCopiar').addEventListener('click',async()=>{if(!items.length){aviso('El ticket está vacío');return}
+  try{await navigator.clipboard.writeText(texto());aviso('Ticket copiado. Pégalo en WhatsApp o donde quieras')}catch(e){aviso('No se pudo copiar en este navegador')}});
+$('#bImp').addEventListener('click',()=>{if(!items.length){aviso('El ticket está vacío');return}
+  try{window.print();setTimeout(()=>aviso('Si no se abrió la impresión, usa el archivo .html en el navegador'),800)}catch(e){aviso('Aquí no se puede imprimir; abre el archivo .html en el navegador')}});
+let confirmar=false;
+$('#bNuevo').addEventListener('click',()=>{if(items.length&&!confirmar){confirmar=true;$('#bNuevo').textContent='¿Seguro? Toca otra vez';setTimeout(()=>{confirmar=false;$('#bNuevo').textContent='Borrar este ticket'},3000);return}
+  confirmar=false;$('#bNuevo').textContent='Borrar este ticket';items=[];$('#pagoCon').value='';$('#cliente').value='';ponEstado('pagado');guarda();pinta();aviso('Ticket borrado')});
+
+/* ---- Clientes frecuentes ---- */
+let clientes=store.get('chino_clientes',[]);
+const soloNum=t=>String(t||'').replace(/\D/g,'');
+const waNum=t=>{const d=soloNum(t);return d.length===10?'52'+d:d};
+const cliActual=()=>{const v=$('#cliente').value.trim().toLowerCase();return v?clientes.find(c=>c.n.toLowerCase()===v):null};
+const actWa=()=>{const c=cliActual();$('#tkTel').textContent=c&&c.t?'Tel. '+c.t:'';
+  const n=c&&c.t?waNum(c.t):'';$('#bWa').href='https://wa.me/'+n+'?text='+encodeURIComponent(items.length?texto():'');
+  $('#bWa').textContent=c&&c.t?'Texto a '+c.n.split(' ')[0]:'Texto por WhatsApp'};
+const pintaCli=()=>{const q=$('#cBus').value.trim().toLowerCase();
+  const ls=clientes.filter(c=>!q||(c.n+' '+c.t+' '+c.o).toLowerCase().includes(q)).sort((a,b)=>a.n.localeCompare(b.n,'es'));
+  $('#listaCli').innerHTML=clientes.map(c=>`<option value="${esc(c.n)}">`).join('');
+  $('#cLista').innerHTML=ls.length?ls.map(c=>{const i=clientes.indexOf(c);return `<li><b>${esc(c.n)}</b><small>${c.t?'📱 '+esc(c.t):'Sin teléfono'}</small>${c.o?`<small>${esc(c.o)}</small>`:''}<div class="bs"><button type="button" class="u" data-usar="${i}">Usar</button><button type="button" data-ed="${i}">Editar</button><button type="button" data-bo="${i}">Borrar</button></div></li>`}).join(''):`<li style="display:block;opacity:.7">${clientes.length?'Sin resultados':'Aún no tienes clientes guardados'}</li>`;
+  actWa()};
+let editando=-1;
+$('#fCli').addEventListener('submit',e=>{e.preventDefault();
+  const n=$('#cNom').value.trim();if(!n)return;
+  const c={n,t:$('#cTel').value.trim(),o:$('#cNota').value.trim()};
+  const dup=clientes.findIndex(x=>x.n.toLowerCase()===n.toLowerCase());
+  if(editando>=0)clientes[editando]=c;else if(dup>=0)clientes[dup]=c;else clientes.push(c);
+  editando=-1;$('#cBtn').textContent='Guardar cliente';guardaCli();
+  $('#fCli').reset();pintaCli();aviso('Cliente guardado: '+n)});
+let borrar=-1;
+$('#cLista').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.usar){const c=clientes[b.dataset.usar];$('#cliente').value=c.n;actWa();aviso(c.n+' en el ticket');ir('ticket')}
+  else if(b.dataset.ed){editando=+b.dataset.ed;const c=clientes[editando];$('#cNom').value=c.n;$('#cTel').value=c.t;$('#cNota').value=c.o;$('#cBtn').textContent='Guardar cambios';$('#cNom').focus()}
+  else if(b.dataset.bo){const i=+b.dataset.bo;if(borrar!==i){borrar=i;b.textContent='¿Seguro?';setTimeout(()=>{borrar=-1;pintaCli()},3000);return}
+    clientes.splice(i,1);borrar=-1;editando=-1;guardaCli();pintaCli();aviso('Cliente borrado')}});
+$('#cBus').addEventListener('input',pintaCli);
+$('#cliente').addEventListener('input',actWa);
+['#items','#pagoCon','#form'].forEach(s=>$(s).addEventListener(s==='#form'?'submit':'input',()=>setTimeout(actWa)));
+$('#items').addEventListener('click',()=>setTimeout(actWa));
+$('#bNuevo').addEventListener('click',()=>setTimeout(actWa));
+$('#bWa').addEventListener('click',e=>{if(!items.length){e.preventDefault();aviso('El ticket está vacío')}else actWa()});
+
+/* ---- Ticket como imagen ---- */
+let archivo=null;
+const hazImagen=async(tk=tkObj())=>{
+  try{await Promise.all([document.fonts.load('700 30px "Courier Prime"'),document.fonts.load('400 22px "Courier Prime"')])}catch(e){}
+  const W=600,P=34,FF='"Courier Prime",monospace',t=tk.total,pc=tk.pagoCon,cl=tk.cliente,num=tk.num,items=tk.items;
+  const css=getComputedStyle(document.body),col1=css.getPropertyValue('--bg').trim()||'#a3141f',col2=css.getPropertyValue('--sup').trim()||'#0f5c3a';
+  const L=[];const add=(o)=>L.push(o);
+  add({t:TEMAS[tema][2],s:26,a:'c',c:col1,h:40});
+  add({t:'VERDURAS "EL CHINO"',s:36,b:1,a:'c',h:46});
+  add({t:'Frutas y verduras frescas',s:22,a:'c',h:32});
+  add({t:fechaDe(tk.fecha),s:20,a:'c',h:30});
+  add({t:'Ticket No. '+num,s:22,a:'c',h:32});
+  if(cl)add({t:'Cliente: '+cl,s:22,a:'c',b:1,h:32});
+  if(tk.tel)add({t:'Tel. '+tk.tel,s:20,a:'c',h:28});
+  add({sep:1,h:24});
+  items.forEach(it=>{add({t:it.p,r:m(it.q*it.pr),s:25,b:1,h:34});add({t:'  '+it.q+' '+uN(it.u,it.q)+' x '+m(it.pr),s:21,c:'#555',h:32})});
+  add({sep:2,h:26});
+  add({t:'TOTAL',r:m(t),s:34,b:1,h:46});
+  if(pc){add({t:'Pagó con',r:m(pc),s:22,h:32});add({t:'Cambio',r:m(pc-t),s:22,b:1,h:32})}
+  if(tk.estado==='pendiente')add({t:'FIADO · PENDIENTE DE PAGO',s:24,b:1,a:'c',c:'#e07b00',h:40});
+  add({sep:1,h:28});
+  TEMAS[tema][3].split('<br>').forEach(x=>add({t:x,s:23,a:'c',b:1,c:col2,h:32}));
+  const H=L.reduce((s,l)=>s+l.h,0)+P*2+24;
+  const cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');
+  x.fillStyle='#fffdf7';x.fillRect(0,0,W,H);x.fillStyle=col1;x.fillRect(0,0,W,12);x.fillRect(0,H-12,W,12);
+  let y=P+12;
+  L.forEach(l=>{
+    if(l.sep){x.strokeStyle='#888';x.lineWidth=l.sep;x.setLineDash(l.sep===1?[6,6]:[]);x.beginPath();x.moveTo(P,y+l.h/2);x.lineTo(W-P,y+l.h/2);x.stroke();x.setLineDash([]);y+=l.h;return}
+    x.font=(l.b?'700 ':'400 ')+l.s+'px '+FF;x.fillStyle=l.c||'#1a1a1a';x.textBaseline='middle';const cy=y+l.h/2;
+    if(l.a==='c'){x.textAlign='center';x.fillText(l.t,W/2,cy,W-P*2)}
+    else{let rw=0;if(l.r){x.textAlign='right';x.fillText(l.r,W-P,cy);rw=x.measureText(l.r).width+16}x.textAlign='left';x.fillText(l.t,P,cy,W-P*2-rw)}
+    y+=l.h});
+  const url=cv.toDataURL('image/png');
+  $('#mImg').src=url;$('#mDesc').href=url;$('#mDesc').download='ticket-'+num+'.png';
+  archivo=null;
+  try{const b=await new Promise(r=>cv.toBlob(r,'image/png'));archivo=new File([b],'ticket-'+num+'.png',{type:'image/png'})}catch(e){}
+  $('#mShare').style.display=archivo&&navigator.canShare&&navigator.canShare({files:[archivo]})?'':'none';
+  $('#modal').classList.add('on');$('#mCerrar').focus()};
+$('#bImg').addEventListener('click',()=>{if(!items.length){aviso('El ticket está vacío');return}hazImagen()});
+$('#mShare').addEventListener('click',async()=>{try{await navigator.share({files:[archivo],title:'Ticket Verduras El Chino'})}catch(e){if(e.name!=='AbortError')aviso('Mantén presionada la imagen para compartirla')}});
+const cerrar=()=>$('#modal').classList.remove('on');
+$('#mCerrar').addEventListener('click',cerrar);
+$('#modal').addEventListener('click',e=>{if(e.target.id==='modal')cerrar()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')cerrar()});
+
+/* ---- Estado de pago y ticket actual ---- */
+const hoyStr=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+let estado='pagado';
+const ponEstado=e=>{estado=e;document.querySelectorAll('#estado button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.est===e));$('#tkFiado').style.display=e==='pendiente'?'block':'none';actWa()};
+$('#estado').addEventListener('click',e=>{const b=e.target.closest('button');if(b)ponEstado(b.dataset.est)});
+const tkObj=()=>{const c=cliActual(),now=new Date();return {id:'t'+now.getTime()+Math.random().toString(36).slice(2,6),num,fecha:now.toISOString(),dia:hoyStr(now),
+  cliente:$('#cliente').value.trim(),tel:c&&c.t?c.t:'',items:items.map(i=>({p:i.p,u:i.u,q:i.q,pr:i.pr})),
+  total:Math.round(items.reduce((s,it)=>s+it.q*it.pr,0)*100)/100,pagoCon:Number($('#pagoCon').value)||0,estado}};
+
+/* ---- Base de datos de tickets ---- */
+const HB={modo:'conectando',db:null,dia:hoyStr()};
+let locHist=store.get('chino_hist',[]),diaArr=[],pendArr=[],abierto=null,unDia=null,tDia=null;
+const sum=a=>a.reduce((s,t)=>s+(t.total||0),0);
+const verMax=n=>{num=HB.modo==='db'?n+1:Math.max(num,n+1);$('#tkNum').textContent=num;store.set('chino_num',num)};
+const locEmit=()=>{store.set('chino_hist',locHist);diaArr=locHist.filter(t=>t.dia===HB.dia);pendArr=locHist.filter(t=>t.estado==='pendiente');verMax(locHist.reduce((x,t)=>Math.max(x,t.num||0),0));pintaVentas()};
+const filas=s=>s.docs.map(d=>Object.assign({},d.data(),{id:d.id}));
+const errDb=e=>{$('#dbEstado').textContent='No se pudo leer la base de datos. Revisa tu conexión.'};
+const subDia=()=>{if(unDia)unDia();clearTimeout(tDia);tDia=setTimeout(()=>{$('#dbEstado').textContent='Sin conexión: los datos pueden no estar al día.'},10000);
+  unDia=HB.db.collection('tickets').where('dia','==',HB.dia).onSnapshot(s=>{if(!s.metadata.fromCache){clearTimeout(tDia);estadoDB()}diaArr=filas(s);pintaVentas()},e=>{clearTimeout(tDia);errDb(e)})};
+const estadoDB=()=>{$('#dbEstado').textContent=HB.modo==='db'?'☁️ Guardado en Firebase: se ve igual en todos los teléfonos con sesión iniciada.':HB.modo==='local'?'📱 Guardado solo en este teléfono y este navegador.':'Conectando…';
+  $('#bGuardar').disabled=HB.modo==='conectando';$('#bGuardar').textContent=HB.modo==='conectando'?'Conectando…':'✓ Guardar ticket'};
+const iniciaDB_viejo=async()=>{let db=null;
+  if(window.claude&&typeof claude.use==='function'){try{db=await claude.use('db')}catch(e){}}
+  if(!db){HB.modo='local';estadoDB();locEmit();return}
+  HB.db=db;HB.modo='db';estadoDB();subDia();
+  db.collection('tickets').where('estado','==','pendiente').onSnapshot(s=>{pendArr=filas(s);pintaVentas()},errDb);
+  db.collection('tickets').orderBy('num','desc').limit(1).onSnapshot(s=>{if(!s.metadata.fromCache||s.size)verMax(s.size?(s.docs[0].data().num||0):0)},errDb)};
+const hSave=async t=>{if(HB.modo==='db')await HB.db.collection('tickets').doc(t.id).set(t);else{locHist.push(t);locEmit()}};
+const hEst=async(id,e)=>{const ch={estado:e,pagadoEn:e==='pagado'?new Date().toISOString():''};if(HB.modo==='db')await HB.db.collection('tickets').doc(id).update(ch);else{const t=locHist.find(x=>x.id===id);if(t)Object.assign(t,ch);locEmit()}};
+const hDel=async id=>{if(HB.modo==='db')await HB.db.collection('tickets').doc(id).delete();else{locHist=locHist.filter(x=>x.id!==id);locEmit()}};
+const msgErr=e=>aviso(e&&e.code==='quota_exceeded'?'La base de datos está llena':e&&(e.code==='invalid_argument'||e.code==='permission-denied')?'No tienes permiso para guardar en esta app':'No se pudo guardar, intenta otra vez');
+
+$('#bGuardar').addEventListener('click',async()=>{if(!items.length){aviso('El ticket está vacío');return}
+  if(HB.modo==='conectando')return;
+  const t=tkObj(),b=$('#bGuardar');b.disabled=true;b.textContent='Guardando…';
+  try{await hSave(t);items=[];$('#pagoCon').value='';$('#cliente').value='';ponEstado('pagado');if(HB.modo==='local'||num<=t.num)verMax(t.num);guarda();pinta();resumen();actWa();
+    aviso('✓ Ticket No. '+t.num+' guardado'+(t.estado==='pendiente'?' como fiado':''));ir('vender')}
+  catch(e){msgErr(e)}
+  estadoDB()});
+
+/* ---- Pantalla de ventas ---- */
+const fCorta=d=>new Date(d).toLocaleDateString('es-MX',{day:'numeric',month:'short'});
+const hora=d=>new Date(d).toLocaleTimeString('es-MX',{hour:'numeric',minute:'2-digit'});
+const fila=(t,conDia)=>`<li class="${t.estado==='pendiente'?'pendiente':''}"><button type="button" class="sm" data-abre="${esc(t.id)}" aria-expanded="${abierto===t.id}"><span class="no">#${esc(t.num)}</span><span class="cl">${esc(t.cliente||'Mostrador')}</span><b class="tt">${m(t.total)}</b><span class="hr">${conDia?fCorta(t.fecha)+' · ':''}${hora(t.fecha)}${t.estado==='pendiente'?' · Fiado':''}</span></button>${abierto===t.id?detalle(t):''}</li>`;
+const detalle=t=>`<div class="det"><table>${(t.items||[]).map(it=>`<tr><td>${esc(it.p)} · ${esc(it.q)} ${uN(it.u,it.q)} × ${m(it.pr)}</td><td>${m(it.q*it.pr)}</td></tr>`).join('')}<tr><td><b>TOTAL</b></td><td>${m(t.total)}</td></tr>${t.pagoCon?`<tr><td>Pagó con</td><td>${m(t.pagoCon)}</td></tr>`:''}</table>
+  <div class="bs"><button type="button" data-img="${esc(t.id)}">Ver imagen</button>${t.estado==='pendiente'?`<button type="button" class="ok" data-est2="pagado" data-id="${esc(t.id)}">Ya pagó</button>`:`<button type="button" data-est2="pendiente" data-id="${esc(t.id)}">Pasar a fiado</button>`}<button type="button" class="del" data-del2="${esc(t.id)}">Eliminar</button></div></div>`;
+const pintaVentas=()=>{
+  const d=[...diaArr].sort((a,b)=>(b.num||0)-(a.num||0)),pa=d.filter(t=>t.estado!=='pendiente'),fi=d.filter(t=>t.estado==='pendiente');
+  $('#vTot').textContent=m(sum(pa));$('#vN').textContent=d.length;$('#vFia').textContent=m(sum(fi));
+  $('#vTit').textContent=HB.dia===hoyStr()?'Tickets de hoy':'Tickets del '+fCorta(HB.dia+'T12:00:00');
+  $('#vLista').innerHTML=d.length?d.map(t=>fila(t)).join(''):'<li class="vacio2" style="border:0">No hay tickets guardados este día</li>';
+  const p=[...pendArr].sort((a,b)=>String(a.fecha).localeCompare(String(b.fecha)));
+  $('#pTot').textContent=m(sum(p));
+  $('#pLista').innerHTML=p.length?p.map(t=>fila(t,1)).join(''):'<li class="vacio2" style="border:0">Nadie debe nada 🎉</li>'};
+const busca=id=>diaArr.find(t=>t.id===id)||pendArr.find(t=>t.id===id);
+let borrarT=null;
+['#vLista','#pLista'].forEach(sel=>$(sel).addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.abre){abierto=abierto===b.dataset.abre?null:b.dataset.abre;pintaVentas();return}
+  if(b.dataset.img){const t=busca(b.dataset.img);if(t)hazImagen(t);return}
+  if(b.dataset.est2){try{await hEst(b.dataset.id,b.dataset.est2);aviso(b.dataset.est2==='pagado'?'✓ Marcado como pagado':'Pasado a fiado')}catch(err){msgErr(err)}return}
+  if(b.dataset.del2){const id=b.dataset.del2;if(borrarT!==id){borrarT=id;b.textContent='¿Seguro?';setTimeout(()=>{if(borrarT===id){borrarT=null;pintaVentas()}},3000);return}
+    borrarT=null;try{await hDel(id);abierto=null;aviso('Ticket eliminado')}catch(err){msgErr(err)}}}));
+const ponDia=d=>{HB.dia=d;$('#vDia').value=d;abierto=null;if(HB.modo==='db')subDia();else if(HB.modo==='local')locEmit();pintaVentas()};
+const mueve=n=>{const [y,mo,da]=HB.dia.split('-').map(Number);ponDia(hoyStr(new Date(y,mo-1,da+n)))};
+$('#vAnt').addEventListener('click',()=>mueve(-1));$('#vSig').addEventListener('click',()=>mueve(1));
+$('#vDia').addEventListener('change',()=>{if($('#vDia').value)ponDia($('#vDia').value)});
+$('#vDia').value=HB.dia;
+
+/* ---- Firebase: conexión, clientes y catálogo compartidos ---- */
+let subsFB=[];
+const guardaCat=()=>{store.set('chino_cat',cat);if(HB.modo==='db')HB.db.doc('config/catalogo').set({items:cat}).catch(msgErr)};
+const guardaCli=()=>{store.set('chino_clientes',clientes);if(HB.modo==='db')HB.db.doc('config/clientes').set({lista:clientes}).catch(msgErr)};
+window.conectaDB=(db,email)=>{if(HB.db)return;HB.db=db;HB.modo='db';$('#cuenta').textContent=email||'';estadoDB();subDia();
+  subsFB.push(db.collection('tickets').where('estado','==','pendiente').onSnapshot(s=>{pendArr=filas(s);pintaVentas()},errDb));
+  subsFB.push(db.collection('tickets').orderBy('num','desc').limit(1).onSnapshot(s=>{if(!s.metadata.fromCache||s.size)verMax(s.size?(s.docs[0].data().num||0):0)},errDb));
+  subsFB.push(db.doc('config/catalogo').onSnapshot(s=>{if(s.exists){cat=Object.assign({},s.data().items||{});store.set('chino_cat',cat);pintaCat()}else if(!s.metadata.fromCache)guardaCat()},errDb));
+  subsFB.push(db.doc('config/clientes').onSnapshot(s=>{if(s.exists){clientes=(s.data().lista||[]).map(c=>Object.assign({},c));store.set('chino_clientes',clientes);pintaCli()}else if(!s.metadata.fromCache)guardaCli()},errDb))};
+window.fbErr=msgErr;
+window.desconectaDB=()=>{subsFB.forEach(u=>u());subsFB=[];if(unDia)unDia();unDia=null;HB.db=null;HB.modo='conectando';diaArr=[];pendArr=[];estadoDB();pintaVentas()};
+
+/* ---- Exportar a Excel (CSV) ---- */
+$('#bExp').addEventListener('click',async()=>{if(HB.modo!=='db'){aviso('Primero inicia sesión');return}
+  const mes=HB.dia.slice(0,7);aviso('Preparando '+mes+'…');
+  try{const s=await HB.db.collection('tickets').where('dia','>=',mes+'-01').where('dia','<=',mes+'-31').get();
+    const q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';
+    const rows=[['Fecha','Hora','Ticket','Cliente','Estado','Producto','Cantidad','Unidad','Precio','Subtotal','Total ticket']];
+    filas(s).sort((a,b)=>String(a.fecha).localeCompare(String(b.fecha))).forEach(t=>(t.items||[]).forEach(it=>rows.push([t.dia,hora(t.fecha),t.num,t.cliente||'Mostrador',t.estado==='pendiente'?'Fiado':'Pagado',it.p,it.q,it.u,it.pr,Math.round(it.q*it.pr*100)/100,t.total])));
+    if(rows.length<2){aviso('No hay ventas en '+mes);return}
+    const blob=new Blob(['\ufeff'+rows.map(r=>r.map(q).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'});
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='ventas-el-chino-'+mes+'.csv';document.body.appendChild(a);a.click();a.remove();
+    aviso('✓ Descargado: ventas de '+mes)}catch(e){msgErr(e)}});
+$('#bSalir').addEventListener('click',()=>{if(window.fbSalir)window.fbSalir()});
+
+/* ---- Pantallas ---- */
+let actual='vender';
+const ir=pg=>{actual=pg;document.querySelectorAll('.pg').forEach(s=>s.classList.toggle('on',s.dataset.pg===pg));
+  document.querySelectorAll('nav button').forEach(b=>b.dataset.ir===pg?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+  window.scrollTo(0,0);resumen()};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-ir]');if(b)ir(b.dataset.ir)});
+const resumen=()=>{const n=items.length,t=items.reduce((s,it)=>s+it.q*it.pr,0);
+  $('#badge').textContent=n;$('#badge').classList.toggle('on',n>0);
+  $('#resTxt').textContent=n+(n===1?' producto · ':' productos · ')+m(t);
+  $('#resumen').classList.toggle('on',n>0&&actual==='vender')};
+['#items','#form','#bNuevo'].forEach(s=>['input','click','submit'].forEach(ev=>$(s).addEventListener(ev,()=>setTimeout(resumen))));
+ponTema(TEMAS[tema]?tema:'navidad');ponUnidad('kg');pintaCat();pinta();pintaCli();resumen();ponEstado('pagado');estadoDB();pintaVentas();if(window.__fbPend)conectaDB(...window.__fbPend);
+}
+</script>
+<style>
+#login{position:fixed;inset:0;z-index:20;background:var(--bg);display:none;align-items:center;justify-content:center;padding:20px}
+#login.on{display:flex}
+#login form{background:var(--card);color:var(--cink);border-radius:20px;padding:22px;width:100%;max-width:380px;box-shadow:0 10px 30px #0005}
+#login h2{font-family:var(--tf);font-size:34px;line-height:1.05;margin:0 0 4px;text-align:center}
+#login p{margin:0 0 16px;text-align:center;opacity:.75;font-size:15px}
+#login .campo{margin-bottom:12px}
+#lErr{color:#c0392b;font-weight:700;min-height:22px;font-size:14px;text-align:center;margin-top:8px}
+</style>
+<div id="login"><form id="fLogin" autocomplete="on">
+  <h2>Verduras "El Chino"</h2><p>Inicia sesión para usar la caja</p>
+  <div class="campo"><label for="lMail">Correo</label><input id="lMail" type="email" autocomplete="username" required></div>
+  <div class="campo"><label for="lPass">Contraseña</label><input id="lPass" type="password" autocomplete="current-password" required></div>
+  <button class="btn-p" type="submit" id="lBtn">Entrar</button>
+  <div id="lErr" role="alert"></div>
+</form></div>
+<script type="module">
+import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
+import {initializeFirestore,persistentLocalCache,collection,doc,setDoc,updateDoc,deleteDoc,onSnapshot,query,where,orderBy,limit,getDocs} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
+const firebaseConfig={apiKey:"AIzaSyCbrvVI4wgaTvV2wOw1PU582QVWVbXFmTI",authDomain:"verduras-el-chino.firebaseapp.com",projectId:"verduras-el-chino",storageBucket:"verduras-el-chino.firebasestorage.app",messagingSenderId:"1060058874608",appId:"1:1060058874608:web:d927027d3cdf9d1dbc7835"};
+const app=initializeApp(firebaseConfig);
+let fs;try{fs=initializeFirestore(app,{localCache:persistentLocalCache()})}catch(e){fs=initializeFirestore(app,{})}
+const auth=getAuth(app);
+// Las escrituras se guardan al instante en el teléfono y se suben cuando hay señal
+const rapido=p=>{p.catch(e=>{if(window.fbErr)window.fbErr(e)});return Promise.race([p,new Promise(r=>setTimeout(r,1500))])};
+const snapD=d=>({id:d.id,exists:d.exists(),data:()=>d.data(),metadata:d.metadata});
+const wrap=s=>({docs:s.docs.map(snapD),size:s.size,empty:s.empty,metadata:s.metadata});
+const D=p=>({set:d=>rapido(setDoc(doc(fs,p),d)),update:d=>rapido(updateDoc(doc(fs,p),d)),delete:()=>rapido(deleteDoc(doc(fs,p))),
+  onSnapshot:(n,e)=>onSnapshot(doc(fs,p),{includeMetadataChanges:true},s=>n(snapD(s)),e)});
+const Q=(path,c=[])=>({where:(f,o,v)=>Q(path,[...c,where(f,o,v)]),orderBy:(f,d)=>Q(path,[...c,orderBy(f,d||'asc')]),limit:n=>Q(path,[...c,limit(n)]),
+  get:async()=>wrap(await getDocs(query(collection(fs,path),...c))),
+  onSnapshot:(n,e)=>onSnapshot(query(collection(fs,path),...c),{includeMetadataChanges:true},s=>n(wrap(s)),e),
+  doc:id=>D(path+'/'+id)});
+const db={collection:p=>Q(p),doc:p=>D(p)};
+const $=s=>document.querySelector(s);
+window.fbSalir=()=>signOut(auth);
+onAuthStateChanged(auth,u=>{
+  if(u){$('#login').classList.remove('on');if(window.conectaDB)window.conectaDB(db,u.email);else window.__fbPend=[db,u.email]}
+  else{if(window.desconectaDB)window.desconectaDB();$('#login').classList.add('on')}});
+$('#fLogin').addEventListener('submit',async e=>{e.preventDefault();$('#lErr').textContent='';$('#lBtn').disabled=true;$('#lBtn').textContent='Entrando…';
+  try{await signInWithEmailAndPassword(auth,$('#lMail').value.trim(),$('#lPass').value)}
+  catch(err){$('#lErr').textContent=/invalid|wrong|not-found/.test(err.code)?'Correo o contraseña incorrectos':err.code==='auth/network-request-failed'?'Sin internet, intenta de nuevo':err.code==='auth/too-many-requests'?'Demasiados intentos, espera un momento':'No se pudo entrar ('+err.code+')'}
+  $('#lBtn').disabled=false;$('#lBtn').textContent='Entrar'});
+</script>
+</body>
+</html>
